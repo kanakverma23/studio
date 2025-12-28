@@ -30,9 +30,9 @@ export default function DataIngestionPage() {
     return header.toLowerCase().replace(/[^a-z0-9]/gi, '');
   }
 
-  const mapDataToInvoice = (data: any[]): Invoice[] => {
+  const mapDataToInvoice = (data: any[], filePrefix: 'pr' | 'gstr'): Invoice[] => {
     return data.map((row, index) => {
-      const rowData: any = { id: (index + 1).toString() };
+      const rowData: any = { id: `${filePrefix}-${index + 1}` };
       for (const key in row) {
         const normalizedKey = normalizeHeaders(key);
         const value = row[key];
@@ -66,7 +66,7 @@ export default function DataIngestionPage() {
     });
   }
 
-  const parseFile = (file: File, callback: (data: Invoice[]) => void) => {
+  const parseFile = (file: File, filePrefix: 'pr' | 'gstr', callback: (data: Invoice[]) => void) => {
     const reader = new FileReader();
     reader.onload = (event) => {
         const fileContent = event.target?.result;
@@ -91,7 +91,7 @@ export default function DataIngestionPage() {
             data = XLSX.utils.sheet_to_json(worksheet);
         }
         
-        callback(mapDataToInvoice(data));
+        callback(mapDataToInvoice(data, filePrefix));
     };
     
     if (file.name.endsWith('.csv')) {
@@ -120,12 +120,12 @@ export default function DataIngestionPage() {
           }
         }
 
-        parseFile(invoice1File, (data) => {
+        parseFile(invoice1File, 'pr', (data) => {
             prData = data;
             processFiles();
         });
 
-        parseFile(invoice2File, (data) => {
+        parseFile(invoice2File, 'gstr', (data) => {
             gstr2bData = data;
             processFiles();
         });
