@@ -22,8 +22,6 @@ import { useRouter } from 'next/navigation';
 const ICONS = {
   'Total PR Invoices': FileCheck2,
   'Fully Matched': FileCheck2,
-  'Tolerance Match': FileClock,
-  'Probable Match': CircleHelp,
   'Missing in 2B': FileX2,
   'Missing in PR': FileX2,
 };
@@ -104,8 +102,6 @@ export default function Dashboard() {
     const summaryDataResult: SummaryItem[] = [
         { title: 'Total PR Invoices', value: purchaseRegister.length.toString(), variant: 'default' },
         { title: 'Fully Matched', value: summary['Fully Matched'].toString(), variant: 'success' },
-        { title: 'Tolerance Match', value: summary['Tolerance Match'].toString(), variant: 'success' },
-        { title: 'Probable Match', value: summary['Probable Match'].toString(), variant: 'warning' },
         { title: 'Missing in 2B', value: summary['Missing in 2B'].toString(), variant: 'destructive' },
         { title: 'Missing in PR', value: summary['Missing in PR'].toString(), variant: 'info' },
     ];
@@ -166,7 +162,7 @@ export default function Dashboard() {
             </div>
           </div>
           {summaryData.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               {summaryData.map((data) => (
                 <SummaryCard
                   key={data.title}
