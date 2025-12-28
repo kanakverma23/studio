@@ -143,26 +143,22 @@ export default function DataIngestionPage() {
   const FileInput = ({ id, label, file, onChange }: { id: string, label: string, file: File | null, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void }) => (
     <div className="flex flex-col space-y-2">
       <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
-      <div className="relative">
-        <Input 
-          id={id} 
-          type="file" 
-          onChange={onChange} 
-          className={cn(
-            "pl-10",
-            file ? "file:hidden" : ""
-          )}
-          accept=".csv,.xlsx"
-        />
-        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-          <Upload className="h-5 w-5 text-gray-400" />
+        <div className="flex gap-2 items-center">
+            <Label htmlFor={id} className={cn("flex items-center gap-2 h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer")}>
+                <Upload className="h-5 w-5 text-gray-400" />
+                <span>{file ? 'Change file' : 'Select file'}</span>
+            </Label>
+            <Input
+                id={id}
+                type="file"
+                onChange={onChange}
+                className="hidden"
+                accept=".csv,.xlsx"
+            />
+            {file && (
+                <span className="text-sm text-gray-500 truncate">{file.name}</span>
+            )}
         </div>
-        {file && (
-          <div className="absolute inset-y-0 left-10 flex items-center pr-3 pointer-events-none">
-            <span className="text-sm text-gray-500 truncate">{file.name}</span>
-          </div>
-        )}
-      </div>
     </div>
   )
 
