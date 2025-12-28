@@ -1,54 +1,66 @@
-import AppLayout from '@/components/app-layout';
-import PageHeader from '@/components/dashboard/page-header';
-import SummaryCard from '@/components/dashboard/summary-card';
-import ReconTable from '@/components/dashboard/recon-table';
-import { summaryData, invoices } from '@/lib/data';
-import { Button } from '@/components/ui/button';
-import {
-  FileText,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
-  Ban,
-  Download,
-  Settings,
-} from 'lucide-react';
+'use client';
 
-export default function Home() {
-  const icons: { [key: string]: React.ElementType } = {
-    'Total Invoices': FileText,
-    'Fully Matched': CheckCircle2,
-    'Partially Matched': AlertTriangle,
-    'Missing': XCircle,
-    'ITC at Risk': Ban,
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Upload } from 'lucide-react';
+import { GstReconExpertLogo } from '@/components/icons';
+
+export default function DataIngestionPage() {
+  const [invoice1, setInvoice1] = useState<File | null>(null);
+  const [invoice2, setInvoice2] = useState<File | null>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, setInvoice: React.Dispatch<React.SetStateAction<File | null>>) => {
+    if (e.target.files) {
+      setInvoice(e.target.files[0]);
+    }
   };
 
-  return (
-    <AppLayout>
-      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <PageHeader
-          title="Reconciliation Dashboard"
-          description="Summary of your latest reconciliation run (Project X-FY24-Q3)."
-        >
-          <div className="flex items-center space-x-2">
-            <Button disabled>
-              <Download className="mr-2 h-4 w-4" />
-              Export Report
-            </Button>
-            <Button variant="outline" disabled>
-              <Settings className="mr-2 h-4 w-4" />
-              Configure Rules
-            </Button>
-          </div>
-        </PageHeader>
-        <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-5">
-          {summaryData.map((data) => {
-            const Icon = icons[data.title];
-            return <SummaryCard key={data.title} {...data} icon={Icon} />;
-          })}
+  const handleReconcile = () => {
+    // TODO: Implement reconciliation logic
+    if (invoice1 && invoice2) {
+      alert(`Reconciling:\nInvoice 1: ${invoice1.name}\nInvoice 2: ${invoice2.name}`);
+    } else {
+      alert('Please upload both invoice files.');
+    }
+  };
+  
+  const FileInput = ({ id, label, file, onChange }: { id: string, label: string, file: File | null, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void }) => (
+    <div className="flex flex-col space-y-2">
+      <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
+      <div className="relative">
+        <Input id={id} type="file" onChange={onChange} className="pl-10"/>
+        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+          <Upload className="h-5 w-5 text-gray-400" />
         </div>
-        <ReconTable data={invoices} />
-      </main>
-    </AppLayout>
+      </div>
+      {file && <p className="text-sm text-gray-500 mt-2">Selected: {file.name}</p>}
+    </div>
+  )
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900">
+       <div className="absolute top-8 left-8 flex items-center gap-2">
+            <GstReconExpertLogo className="size-7 shrink-0" />
+            <span className="text-lg font-semibold">GST Recon Expert</span>
+        </div>
+      <Card className="w-full max-w-lg shadow-lg">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl font-bold">Manual Data Ingestion</CardTitle>
+          <CardDescription>Upload two invoice files to begin reconciliation.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form className="space-y-6">
+            <FileInput id="invoice1" label="Invoice File 1 (e.g. from your books)" file={invoice1} onChange={(e) => handleFileChange(e, setInvoice1)} />
+            <FileInput id="invoice2" label="Invoice File 2 (e.g. from GSTR-2A)" file={invoice2} onChange={(e) => handleFileChange(e, setInvoice2)} />
+            <Button type="button" className="w-full" onClick={handleReconcile} disabled={!invoice1 || !invoice2}>
+              Reconcile
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
