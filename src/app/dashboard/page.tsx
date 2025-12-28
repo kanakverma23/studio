@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { DataContext } from '@/context/DataContext';
 import type { Invoice, ReconciliationStatus } from '@/lib/types';
+import { useRouter } from 'next/navigation';
 
 
 const ICONS = {
@@ -34,7 +35,14 @@ type SummaryItem = {
 };
 
 export default function Dashboard() {
-  const { purchaseRegister, gstr2b, setReconciledInvoices } = useContext(DataContext);
+  const { purchaseRegister, gstr2b, reconciledInvoices: contextReconciledInvoices, setReconciledInvoices } = useContext(DataContext);
+  const router = useRouter();
+  
+  useEffect(() => {
+    if (purchaseRegister.length === 0 && gstr2b.length === 0 && contextReconciledInvoices.length === 0) {
+      router.push('/');
+    }
+  }, [purchaseRegister, gstr2b, contextReconciledInvoices, router]);
 
   const {reconciledInvoices, summaryData} = useMemo(() => {
     if (purchaseRegister.length === 0) {
@@ -108,10 +116,25 @@ export default function Dashboard() {
   useEffect(() => {
     setReconciledInvoices(reconciledInvoices);
   }, [reconciledInvoices, setReconciledInvoices]);
+  
+  const handleReset = () => {
+    setReconciledInvoices([]);
+    router.push('/');
+  }
 
   const totalInvoices = purchaseRegister.length;
-  const matchedCount = (summaryData.find(d => d.title === 'Fully Matched')?.value || 0) as number;
+  const matchedCount = Number(summaryData.find(d => d.title === 'Fully Matched')?.value || 0);
   const reconciledPercentage = totalInvoices > 0 ? (matchedCount / totalInvoices) * 100 : 0;
+
+  if (purchaseRegister.length === 0 && contextReconciledInvoices.length === 0) {
+    return (
+      <AppLayout>
+        <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+            <div className="text-center py-8">Loading data or redirecting...</div>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
@@ -121,7 +144,7 @@ export default function Dashboard() {
           description="Review your reconciliation summary and invoice details below."
         >
           <div className="flex items-center gap-2">
-            <Button variant="outline">
+            <Button variant="outline" onClick={handleReset}>
                 <RotateCcw className="mr-2 h-4 w-4" />
                 Reset
             </Button>

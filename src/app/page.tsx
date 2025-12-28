@@ -2,6 +2,7 @@
 
 import { useState, useContext } from 'react';
 import { useRouter } from 'next/navigation';
+import * as XLSX from 'xlsx';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,52 +25,80 @@ export default function DataIngestionPage() {
       setFile(e.target.files[0]);
     }
   };
+  
+  const normalizeHeaders = (header: string) => {
+    return header.toLowerCase().replace(/[^a-z0-9]/gi, '');
+  }
 
-  const parseCSV = (file: File, callback: (data: Invoice[]) => void) => {
+  const mapDataToInvoice = (data: any[]): Invoice[] => {
+    return data.map((row, index) => {
+      const rowData: any = { id: (index + 1).toString() };
+      for (const key in row) {
+        const normalizedKey = normalizeHeaders(key);
+        const value = row[key];
+
+        if (normalizedKey.includes('invoicenumber') || normalizedKey.includes('invoiceno')) {
+            rowData['invoiceNumber'] = value;
+        } else if (normalizedKey.includes('gstin')) {
+            rowData['gstin'] = value;
+        } else if (normalizedKey.includes('date')) {
+            rowData['date'] = value;
+        } else if (normalizedKey.includes('taxablevalue')) {
+            rowData['taxableValue'] = parseFloat(value) || 0;
+        } else if (normalizedKey.includes('igst')) {
+            rowData['igst'] = parseFloat(value) || 0;
+        } else if (normalizedKey.includes('cgst')) {
+            rowData['cgst'] = parseFloat(value) || 0;
+        } else if (normalizedKey.includes('sgst')) {
+            rowData['sgst'] = parseFloat(value) || 0;
+        } else if (normalizedKey.includes('supplier')) {
+            rowData['supplier'] = value;
+        }
+      }
+      
+      // Set default values for missing fields
+      rowData.taxAmount = (rowData.igst || 0) + (rowData.cgst || 0) + (rowData.sgst || 0);
+      rowData.status = 'Missing in 2B'; // Default status
+      rowData.matchScore = null;
+      if(!rowData.supplier) rowData.supplier = `Supplier ${index+1}`;
+
+      return rowData as Invoice;
+    });
+  }
+
+  const parseFile = (file: File, callback: (data: Invoice[]) => void) => {
     const reader = new FileReader();
     reader.onload = (event) => {
-      const text = event.target?.result as string;
-      const rows = text.split('\n').filter(row => row.trim() !== '');
-      const headers = rows[0].split(',').map(h => h.trim());
-      const data = rows.slice(1).map((rowStr, index) => {
-        const values = rowStr.split(',');
-        const rowData: any = { id: (index + 1).toString() };
-        headers.forEach((header, i) => {
-            const key = header.toLowerCase().replace(/[^a-z0-9]/gi, '');
-            const value = values[i]?.trim();
-            
-            // A bit of magic to map CSV headers to our Invoice type
-            if (key.includes('invoicenumber') || key.includes('invoiceno')) {
-                rowData['invoiceNumber'] = value;
-            } else if (key.includes('gstin')) {
-                rowData['gstin'] = value;
-            } else if (key.includes('date')) {
-                rowData['date'] = value;
-            } else if (key.includes('taxablevalue')) {
-                rowData['taxableValue'] = parseFloat(value) || 0;
-            } else if (key.includes('igst')) {
-                rowData['igst'] = parseFloat(value) || 0;
-            } else if (key.includes('cgst')) {
-                rowData['cgst'] = parseFloat(value) || 0;
-            } else if (key.includes('sgst')) {
-                rowData['sgst'] = parseFloat(value) || 0;
-            } else if (key.includes('supplier')) {
-                rowData['supplier'] = value;
-            }
-        });
-
-        // Set default values for missing fields
-        rowData.taxAmount = (rowData.igst || 0) + (rowData.cgst || 0) + (rowData.sgst || 0);
-        rowData.status = 'Missing in 2B'; // Default status
-        rowData.matchScore = null;
-        if(!rowData.supplier) rowData.supplier = `Supplier ${index+1}`;
-
-
-        return rowData as Invoice;
-      });
-      callback(data);
+        const fileContent = event.target?.result;
+        let data: any[] = [];
+        if (file.name.endsWith('.csv')) {
+            const text = fileContent as string;
+            const rows = text.split('\n').filter(row => row.trim() !== '');
+            const headers = rows[0].split(',').map(h => h.trim());
+            const csvData = rows.slice(1).map(rowStr => {
+                const values = rowStr.split(',');
+                const rowObj: any = {};
+                headers.forEach((header, i) => {
+                    rowObj[header] = values[i]?.trim();
+                });
+                return rowObj;
+            });
+            data = csvData;
+        } else if (file.name.endsWith('.xlsx')) {
+            const workbook = XLSX.read(fileContent, { type: 'binary' });
+            const sheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[sheetName];
+            data = XLSX.utils.sheet_to_json(worksheet);
+        }
+        
+        callback(mapDataToInvoice(data));
     };
-    reader.readAsText(file);
+    
+    if (file.name.endsWith('.csv')) {
+        reader.readAsText(file);
+    } else {
+        reader.readAsBinaryString(file);
+    }
   };
 
 
@@ -80,15 +109,27 @@ export default function DataIngestionPage() {
             description: "Parsing files and starting reconciliation...",
         });
         
-        parseCSV(invoice1File, (data) => {
-            setPurchaseRegister(data);
+        let prData: Invoice[] = [];
+        let gstr2bData: Invoice[] = [];
+
+        const processFiles = () => {
+          if (prData.length > 0 && gstr2bData.length > 0) {
+            setPurchaseRegister(prData);
+            setGstr2b(gstr2bData);
+            router.push('/dashboard');
+          }
+        }
+
+        parseFile(invoice1File, (data) => {
+            prData = data;
+            processFiles();
         });
 
-        parseCSV(invoice2File, (data) => {
-            setGstr2b(data);
+        parseFile(invoice2File, (data) => {
+            gstr2bData = data;
+            processFiles();
         });
         
-        router.push('/dashboard');
     } else {
        toast({
         title: "Missing Files",
@@ -107,7 +148,7 @@ export default function DataIngestionPage() {
           type="file" 
           onChange={onChange} 
           className="pl-10"
-          accept=".csv"
+          accept=".csv,.xlsx"
         />
         <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
           <Upload className="h-5 w-5 text-gray-400" />
@@ -126,12 +167,12 @@ export default function DataIngestionPage() {
       <Card className="w-full max-w-lg shadow-lg">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold">Manual Data Ingestion</CardTitle>
-          <CardDescription>Upload two invoice files (.csv) to begin reconciliation.</CardDescription>
+          <CardDescription>Upload your Purchase Register and GSTR-2B files to begin reconciliation.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-6">
-            <FileInput id="invoice1" label="Purchase Register (.csv)" file={invoice1File} onChange={(e) => handleFileChange(e, setInvoice1File)} />
-            <FileInput id="invoice2" label="GSTR-2B Report (.csv)" file={invoice2File} onChange={(e) => handleFileChange(e, setInvoice2File)} />
+            <FileInput id="invoice1" label="Purchase Register (.csv, .xlsx)" file={invoice1File} onChange={(e) => handleFileChange(e, setInvoice1File)} />
+            <FileInput id="invoice2" label="GSTR-2B Report (.csv, .xlsx)" file={invoice2File} onChange={(e) => handleFileChange(e, setInvoice2File)} />
             <Button type="button" className="w-full" onClick={handleReconcile} disabled={!invoice1File || !invoice2File}>
               Reconcile
             </Button>
