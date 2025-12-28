@@ -12,6 +12,7 @@ import { GstReconExpertLogo } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
 import { DataContext } from '@/context/DataContext';
 import { Invoice } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 export default function DataIngestionPage() {
   const [invoice1File, setInvoice1File] = useState<File | null>(null);
@@ -32,7 +33,7 @@ export default function DataIngestionPage() {
 
   const mapDataToInvoice = (data: any[], filePrefix: 'pr' | 'gstr'): Invoice[] => {
     return data.map((row, index) => {
-      const rowData: any = { id: `${filePrefix}-${index + 1}` };
+      const rowData: any = { id: `${filePrefix}-${Date.now()}-${index}` };
       for (const key in row) {
         const normalizedKey = normalizeHeaders(key);
         const value = row[key];
@@ -147,14 +148,21 @@ export default function DataIngestionPage() {
           id={id} 
           type="file" 
           onChange={onChange} 
-          className="pl-10"
+          className={cn(
+            "pl-10",
+            file ? "file:hidden" : ""
+          )}
           accept=".csv,.xlsx"
         />
         <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
           <Upload className="h-5 w-5 text-gray-400" />
         </div>
+        {file && (
+          <div className="absolute inset-y-0 left-10 flex items-center pr-3 pointer-events-none">
+            <span className="text-sm text-gray-500 truncate">{file.name}</span>
+          </div>
+        )}
       </div>
-      {file && <p className="text-sm text-gray-500 mt-2">Selected: {file.name}</p>}
     </div>
   )
 
