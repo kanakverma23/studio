@@ -36,9 +36,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <Link href="/" passHref>
+              <Link href="/dashboard" passHref>
                 <SidebarMenuButton
-                  isActive={pathname === '/'}
+                  isActive={pathname === '/dashboard'}
                   tooltip={{ children: 'Dashboard' }}
                 >
                   <LayoutDashboard />
@@ -47,13 +47,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               </Link>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton
-                tooltip={{ children: 'New Reconciliation' }}
-                disabled
-              >
-                <FilePlus2 />
-                <span>New Reconciliation</span>
-              </SidebarMenuButton>
+                <Link href="/" passHref>
+                    <SidebarMenuButton
+                    isActive={pathname === '/'}
+                    tooltip={{ children: 'New Reconciliation' }}
+                    >
+                    <FilePlus2 />
+                    <span>New Reconciliation</span>
+                    </SidebarMenuButton>
+                </Link>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton

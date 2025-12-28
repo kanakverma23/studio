@@ -1,11 +1,14 @@
 export type ReconciliationStatus =
   | 'Fully Matched'
-  | 'Partially Matched'
-  | 'Missing in File A'
-  | 'Missing in File B'
-  | 'GST Classification Error'
+  | 'Tolerance Match'
+  | 'Probable Match'
   | 'Manual Review Required'
+  | 'Missing in PR' // Missing in Purchase Register
+  | 'Missing in 2B' // Missing in GSTR-2B
+  | 'Partially Matched'
+  | 'GST Classification Error'
   | 'ITC Not Eligible';
+
 
 export type Invoice = {
   id: string;
@@ -14,9 +17,12 @@ export type Invoice = {
   supplier: string;
   gstin: string;
   taxableValue: number;
-  taxAmount: number;
-  itcAmount: number;
+  igst?: number;
+  cgst?: number;
+  sgst?: number;
+  taxAmount: number; // Will be sum of igst, cgst, sgst
+  itcAmount?: number;
   status: ReconciliationStatus;
-  matchScore: number;
-  reasonCode: string;
+  matchScore: number | null;
+  reasonCode?: string;
 };
